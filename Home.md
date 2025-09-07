@@ -102,4 +102,17 @@ Sehingga siap digunakan untuk **analisis prediktif** pada PAKAR2025
 ---
 
 ## 5. Diagram Alur Pembersihan Data  
-(Di wiki bisa ditambahkan gambar diagram dari laporan halaman 2 dan 20–22 sebagai ilustrasi workflow pembersihan data.)
+``` mermaid
+graph TD
+    A[Raw Data: EC_EQUIPMENT_DOWN] --> B[Cleaning & Filtering]
+    B --> C[EC_EQUIPMENT_DOWN_2021]
+    C --> D[Remove Columns + Null Handling]
+    D --> E[EC_EQUIPMENT_DOWN_2021_prepared]
+    E --> F[Additional Cleaning]
+    F --> G[EC_EQUIPMENT_DOWN_2021_prepared_prepared]
+    G --> H[Event Category Filter]
+    H --> I[EC_EQUIPMENT_DOWN_2021_1]
+    I --> J[Text Normalization & Filtering]
+    J --> K[EC_EQUIPMENT_DOWN_2021_1_prepared]
+    K --> L[EDA Filtering]
+    L --> M[EC_EQUIPMENT_DOWN_EDA_FILTERED_1_4_prepared]
