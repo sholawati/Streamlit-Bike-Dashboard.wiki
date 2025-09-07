@@ -33,6 +33,7 @@ graph TD
     J --> K[EC_EQUIPMENT_DOWN_2021_1_prepared]
     K --> L[EDA Filtering]
     L --> M[EC_EQUIPMENT_DOWN_EDA_FILTERED_1_4_prepared]
+```
 
 ## 4. Tahapan Pembersihan Data  
 
