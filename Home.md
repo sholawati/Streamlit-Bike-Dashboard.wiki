@@ -1,102 +1,89 @@
-# 📘 Wiki: Data Cleaning Proyek PAKAR 2025
- 
+
+# 📘 Wiki: PAKAR 2025  
+
 ## 1. Pendahuluan  
-**PAKAR 2025 (Prediksi Awal Kerusakan ROTEQ/ROTating EQuipment)** adalah sistem berbasis AI yang bertujuan untuk memprediksi kerusakan pompa injeksi air (Water Injection Pump – WIP) sebelum terjadi.  
- 
-🎯 Tujuan:  
-- Mengurangi waktu pompa tidak beroperasi (downtime). 
-- Menekan biaya perawatan. 
-- Mencegah kerugian produksi. 
-- Beralih dari perawatan reaktif (memperbaiki saat rusak) ke perawatan prediktif (mencegah kerusakan sebelum terjadi).
+**PAKAR 2025 (Prediksi Awal Kerusakan ROTEQ/ROTating EQuipment)** adalah sistem berbasis AI untuk **prediksi kerusakan pompa injeksi air (WIP)**.  
+
+🎯 **Tujuan:**  
+- Mengurangi downtime.  
+- Menekan biaya perawatan.  
+- Mendukung *predictive maintenance*.  
+
 ---
- 
+
 ## 2. Dataset Awal  
-Dataset utama: **EC_EQUIPMENT_DOWN**  
-- Bersumber dari **Oracle**  
-- Berisi informasi peralatan dalam kondisi *down* (tidak beroperasi/mengalami gangguan)  
- 
+Dataset: **EC_EQUIPMENT_DOWN**  
+- Sumber: **Oracle Database**  
+- Isi: catatan kejadian *equipment down*  
+
 ---
-## 3. Diagram Alur Pembersihan Data  
- 
-Berikut adalah alur pembersihan data:
- 
-![PAKAR2025_Data_Cleaning_Workflow.png](CgBhJRoIxeTC)
- 
-## 4. Tahapan Pembersihan Data  
- 
-### 4.1. **Filter Berdasarkan Waktu**  
-- Kolom acuan: `DAYTIME`  
-- Action: **Only keep matching rows**  
-- Filter: hanya data setelah **1 Januari 2023, 00:00:00 UTC**  
-- Output: **EC_EQUIPMENT_DOWN_2021**
- 
+
+## 3. Alur Pembersihan Data  
+Data diproses dalam beberapa tahap:  
+1. Filter waktu → hanya data setelah **1 Januari 2023**.  
+2. Hapus kolom tidak relevan.  
+3. Filter berdasarkan kategori event (`PREV_MAINT_26`, `FAILURE_17`, dll).  
+4. Filter `DESC_LEVEL_2` (hanya mechanical, electrical, vibration, standby).  
+5. Hapus baris kosong pada kolom `COMMENTS`.  
+6. Filter substring (hapus kata tidak relevan seperti *service, light on prevent to run*).  
+7. Normalisasi teks ke **lowercase**.  
+8. Filter komentar → simpan yang berhubungan dengan trip/kerusakan.  
+9. Ambil data **1 minggu terakhir**.  
+
+📌 **Output akhir:** `EC_EQUIPMENT_DOWN_EDA_FILTERED_1_4_prepared`  
+
 ---
- 
-### 4.2. **Penghapusan Kolom Tidak Relevan**  
-Kolom yang dihapus antara lain:  
-- `PROACTIVE_REACTIVE`, `WORK_ORDER`, `OP_FCTY_1_CODE`,  
-- `DESC_LEVEL_3`, `EVENT_SYSTEM`, `ASSET_TYPE`,  
-- serta kolom administratif (`ASSET_ID`, `CREATED_DATE`, dll.)  
- 
+
+## 4. Data Pipeline Forecasting  
+
+### 4.1 Input Data  
+- **BKS_PAKAR_OFF**  
+- **PMT_PAKAR_OFF**  
+- **PTN_PAKAR_OFF**  
+
+### 4.2 Preprocessing  
+- Nilai error seperti `"Comm Fail", "Arc Off-line", "Not Connect", "OFF", "Tag not found", "ON", "AccessDenied"` diubah menjadi **NaN**.  
+- Missing values diisi dengan **moving average** (window=5).  
+- Jika masih kosong → diisi dengan nilai terdekat dari bawah (*forward fill*).  
+
+### 4.3 Model Forecasting  
+
+#### 🔹 ARIMA (AutoRegressive Integrated Moving Average)  
+- Algoritma klasik untuk forecasting data time series.  
+- Digunakan pada dataset:  
+  - **BK_EOR_BN_VIB_P01_P_DEH (ARIMA)**  
+  - **BK_EOR_BN_TEMP_P01_P_DE (ARIMA)**  
+- Beberapa versi model dihasilkan (v1–v5).  
+- Evaluasi dengan **MAPE (Mean Absolute Percentage Error)** → versi terbaik dipilih.  
+
+#### 🔹 Prophet (Meta/Facebook)  
+- Model time series dari Meta, handal untuk tren jangka panjang & musiman.  
+- Dipakai untuk dataset hasil split (BKS/PMT/PTN).  
+
+#### 🔹 LSTM (Long Short-Term Memory)  
+- Neural network khusus time series.  
+- Cocok untuk pola kompleks non-linear.  
+
 ---
- 
-### 4.3. **Filter Berdasarkan EVENT_CATEGORY**  
-- Hanya mempertahankan nilai: `PREV_MAINT_26`, `FAILURE_17`, `FAILURE_22`, dll.  
-- Mode: **Complete Value** + **Exact (no transformation)**  
-- Baris lain dihapus (tercatat **3669 baris terbuang**)  
-- Output: **EC_EQUIPMENT_DOWN_2021_prepared**
- 
+
+## 5. Evaluasi Model  
+- **Metrik**: MAPE, akurasi prediksi, confidence interval.  
+- **Hasil**:  
+  - Model ARIMA menunjukkan error rendah (~2%–8% pada versi terbaik).  
+  - Prophet mampu menangkap pola musiman.  
+  - LSTM diuji sebagai alternatif untuk pola non-linear.  
+
 ---
- 
-### 4.4. **Filter Berdasarkan DESC_LEVEL_2**  
-Nilai yang dipertahankan:  
-- `541 Stand_by`, `146 Mechanical`, `145 Electrical`, `147 Vibration`, dll.  
-- Mode: **Complete Value + Exact**  
-- 506 baris dihapus  
- 
+
+## 6. Flowchart Pipeline  
+
+![Flowchart PAKAR 2025](PAKAR2025_Flowchart.png)  
+
 ---
- 
-### 4.5. **Hapus Baris Kosong di Kolom COMMENTS**  
-- Jumlah baris kosong dihapus: **939**  
-- Output: **EC_EQUIPMENT_DOWN_2021_prepared_prepared**
- 
----
- 
-### 4.6. **Filter Tambahan pada Kolom COMMENTS**  
-- Hapus baris dengan kata: `recloser`, `re closer`, `ndc`, `service`, `light on prevent to run`  
-- Gunakan mode **Substring + Ignore case**  
-- Tujuan: menghapus catatan tidak relevan  
- 
----
- 
-### 4.7. **Normalisasi Teks (to_lower)**  
-- Semua teks di kolom `COMMENTS` diubah menjadi huruf kecil  
-- Jumlah baris yang terkena transformasi: **468**  
-- Output: **EC_EQUIPMENT_DOWN_2021_1_prepared**
- 
----
- 
-### 4.8. **Filter Berdasarkan Komentar Relevan**  
-- **Hapus**: baris dengan komentar seperti `Check vib`, `by ICES`, `6M PM`, dll. (959 baris dihapus)  
-- **Simpan**: baris dengan komentar relevan seperti `Trip overload`, `Electric Motor Short`, `Undercurrent Trip`, `High Vibration`, dll.  
-- Mode: **Complete Value + Exact**  
- 
----
- 
-### 4.9. **Filter Berdasarkan Rentang Waktu Terbaru**  
-- Hanya simpan data **1 minggu terakhir**  
-- Filter menggunakan **Relative Range → Last 1 Week**  
-- 9.989 baris dihapus karena tidak sesuai kriteria waktu  
-- Output: **EC_EQUIPMENT_DOWN_EDA_FILTERED_1_4_prepared**
- 
----
- 
-## 5. Hasil Akhir  
-Dataset akhir: **EC_EQUIPMENT_DOWN_EDA_FILTERED_1_4_prepared**  
-✅ Data sudah:  
-- Difilter berdasarkan waktu  
-- Dibersihkan dari kolom/komentar tidak relevan  
-- Dinormalisasi (lowercase)  
-- Difokuskan pada event penting (*Trip, Failure, Maintenance*)  
- 
----
+
+## 7. Kesimpulan  
+
+✅ Sistem **PAKAR 2025** berhasil membangun pipeline **end-to-end**:  
+- Dari **raw data → cleaning → imputasi → join → forecasting (ARIMA/Prophet/LSTM)**.  
+- Mendukung pengambilan keputusan lebih cepat untuk **maintenance prediktif**.  
+- Potensi mengurangi downtime & biaya perawatan secara signifikan.  
