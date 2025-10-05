@@ -5,26 +5,6 @@
 # Wiki: Time Series Forecasting — PAKAR 2025
 _Diperbarui: 2025-10-05 22:31_
 
-## Daftar Isi
-1. [Gambaran Umum](#gambaran-umum)
-2. [Konsep Dasar](#konsep-dasar)
-3. [Alur Kerja Standar](#alur-kerja-standar)
-4. [Model-Model Utama](#model-model-utama)
-    - [ARIMA & SARIMA](#41-arima--sarima)
-    - [Exponential Smoothing (Holt–Winters)](#42-exponential-smoothing-holtwinters)
-    - [Prophet](#43-prophet)
-    - [LSTM](#44-lstm)
-    - [Transformer](#45-transformer)
-5. [Strategi Fallback & Robustness](#strategi-fallback--robustness)
-6. [Evaluasi & Metrik](#evaluasi--metrik)
-7. [Fitur Eksternal & Multi-Sensor](#fitur-eksternal--multi-sensor)
-8. [Deteksi Anomali (Singkat)](#deteksi-anomali-singkat)
-9. [Checklist Implementasi](#checklist-implementasi)
-10. [Tabel Ringkasan Pemilihan Model](#tabel-ringkasan-pemilihan-model)
-11. [Istilah Penting](#istilah-penting)
-12. [Template Output Standar](#template-output-standar)
-
----
 
 ## Gambaran Umum
 Time series forecasting memprediksi nilai masa depan berdasarkan urutan observasi waktu. Di PAKAR 2025, pendekatan yang digunakan meliputi model statistik (ARIMA/SARIMA, Holt–Winters/Exponential Smoothing, Prophet) hingga deep learning (LSTM, Transformer). Output diseragamkan ke tabel waktu dengan kolom `ds` (timestamp), `yhat` (ramalan), serta `yhat_lower/yhat_upper` sebagai pita ketidakpastian.
